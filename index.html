@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Video Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #3a0009;
+    --bg-glow: #6b0010;
+    --panel: #200005;
+    --panel-border: #5a0d16;
+    --accent: #c9932f;
+    --accent-solid: #a57622;
+    --text: #f2e4d8;
+    --text-dim: #d8b6a8;
+
+    --font-display: 'Cinzel Decorative', serif;
+    --font-title: 'Cormorant Garamond', serif;
+    --font-ui: 'Poppins', Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    text-align: center;
+    font-family: var(--font-ui);
+    background:
+      radial-gradient(ellipse at top, var(--bg-glow) 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 40px 20px 60px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    margin-bottom: 8px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-shadow: 0 2px 20px rgba(201,147,47,0.35), 0 2px 12px rgba(0,0,0,0.5);
+  }
+
+  .subtitle {
+    margin-top: 0;
+    opacity: 0.75;
+    font-size: 14px;
+    color: var(--text-dim);
+    font-family: var(--font-ui);
+    letter-spacing: 0.3px;
+  }
+
+  label {
+    font-weight: 500;
+    margin-right: 5px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  /* ---------- Barre d'aperçu des animations (outil de démo) ---------- */
+
+  /* ---------- Séquence d'ouverture ---------- */
+
+  #stage {
+    position: relative;
+  }
+
+  /* Contenu principal (titre + rouleau + bouton) */
+  #main-content {
+    position: relative;
+  }
+
+  /* -- Montée & fondu -- */
+  @keyframes riseFade {
+    0% { opacity: 0; transform: translateY(28px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .anim-el {
+    opacity: 0;
+    animation: riseFade 0.7s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .anim-el:nth-child(1) { animation-delay: 0s; }
+  .anim-el:nth-child(2) { animation-delay: 0.08s; }
+  .anim-el:nth-child(3) { animation-delay: 0.16s; }
+  .anim-el:nth-child(4) { animation-delay: 0.24s; }
+  .anim-el:nth-child(5) { animation-delay: 0.32s; }
+
+  /* ---------- Rouleau (reel) ---------- */
+
+  #reel-container {
+    position: relative;
+    width: 480px;
+    max-width: 92vw;
+    height: 280px;
+    margin: 40px auto 20px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.55), inset 0 0 40px rgba(165,118,34,0.05);
+    overflow: hidden;
+  }
+
+  #center-highlight {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 56px;
+    transform: translateY(-50%);
+    background: rgba(201, 147, 47, 0.10);
+    border-top: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #reel-container::before,
+  #reel-container::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 95px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  #reel-container::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--panel), rgba(32,0,5,0));
+  }
+  #reel-container::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--panel), rgba(32,0,5,0));
+  }
+
+  #reel {
+    position: absolute;
+    width: 100%;
+    top: 0;
+    left: 0;
+  }
+
+  .reel-item {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-dim);
+    opacity: 0.4;
+    transition: opacity 0.15s;
+    padding: 0 18px;
+  }
+
+  .reel-item.is-center {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .reel-item.is-center .reel-title {
+    text-shadow: 0 0 18px rgba(201,147,47,0.35);
+  }
+
+  .reel-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .reel-title {
+    font-family: var(--font-title);
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    /* font-size est défini dynamiquement en JS selon la largeur du texte */
+  }
+
+  /* ---------- Boutons / contrôles ---------- */
+
+  button#spinBtn {
+    margin-top: 25px;
+    padding: 14px 40px;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid var(--accent-solid);
+    border-radius: 30px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-solid));
+    color: #2a0a00;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    transition: transform 0.1s, filter 0.2s;
+  }
+  button#spinBtn:hover:not(:disabled) { filter: brightness(1.1); }
+  button#spinBtn:active:not(:disabled) { transform: scale(0.97); }
+  button#spinBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---------- Modale résultat ---------- */
+
+  #resultModal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 32px 44px;
+    border-radius: 14px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    z-index: 20;
+    max-width: 80vw;
+    color: var(--text);
+  }
+
+  #resultModal .modal-label {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    opacity: 0.6;
+    margin-bottom: 10px;
+    color: var(--text-dim);
+  }
+
+  #modalThumb {
+    width: 100%;
+    max-width: 260px;
+    border-radius: 10px;
+    display: none;
+    margin: 0 auto 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+
+  #modalText {
+    font-family: var(--font-title);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 24px;
+    color: var(--accent);
+  }
+
+  #resultModal button {
+    margin-top: 22px;
+    padding: 8px 26px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    border: 1px solid var(--accent-solid);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  #resultModal button:hover { background: var(--accent); color: #2a0a00; }
+
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 15;
+  }
+
+  #count {
+    margin-top: 10px;
+    font-size: 12px;
+    opacity: 0.6;
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="main-content">
+    <h1 class="anim-el">What video are you going to watch?</h1>
+    <p class="subtitle anim-el">Let the wheel decide for you</p>
+
+    <div id="reel-container" class="anim-el">
+      <div id="center-highlight"></div>
+      <div id="reel"></div>
+    </div>
+
+    <button id="spinBtn" class="anim-el">Spin</button>
+    <p id="count" class="anim-el"></p>
+  </div>
+</div>
+
+<div id="overlay"></div>
+<div id="resultModal">
+  <span class="modal-label">Watch :</span>
+  <img id="modalThumb" alt="">
+  <span id="modalText"></span>
+  <br>
+  <button id="closeModal">Close</button>
+</div>
+
+<audio id="spinSound" src="son-roulette.mp3"></audio>
+
+<script>
+/* =========================================================
+   1) COLLE TES VIDÉOS ICI.
+   Deux formats acceptés pour chaque entrée :
+     - une simple chaîne :        "Titre de la vidéo"
+     - un objet avec miniature :  { title: "Titre", thumb: "chemin/ou/url-image.jpg" }
+   Tu peux mélanger les deux formats dans la même liste.
+   ========================================================= */
+const options = [
+  { title: "It's Okay, Shy Foot Boy", thumb: "https://i.ibb.co/d4JskySc/its-okay-shy-footboy.jpg" },
+  { title: "Wallet Sex No. 6: Provider Mode", thumb: "https://i.ibb.co/vvz9wh6L/Wallet-Sex-No-6-Provider-Mode.png" },
+  { title: "LOSER CHANNEL 02", thumb: "https://i.ibb.co/vx1ddmxv/photo-2026-08-13-01-29-45.jpg" },
+  { title: "It's Not Gay If you Don't Cum", thumb: "https://i.ibb.co/21FKnVHn/It-s-not-gay-if-you-don-t-cum.jpg" },
+  { title: "Rewired for Feet", thumb: "https://i.ibb.co/twbt30TP/Rewired-For-Feet.jpg" },
+  { title: "Virgin Test", thumb: "https://i.ibb.co/607LnP0H/Virgin-Test.jpg" },
+  { title: "Cult of the Strap 2", thumb: "https://i.ibb.co/ZRJD9Nh4/Cult-of-the-strap-2.jpg" },
+  { title: "I'd NEVER Make you Stroke To Cock", thumb: "https://i.ibb.co/jkSmvPX9/I-d-never-make-you-stroke-to-cock.jpg" },
+  { title: "Divorce Decision", thumb: "https://i.ibb.co/DDG7rhQs/Divorce-Decision.jpg" },
+  { title: "Findom Therapy-Fantasy 2", thumb: "https://i.ibb.co/hJKyg6Ls/Findom-Therapy-2.jpg" },
+  { title: "Loser Channel", thumb: "https://i.ibb.co/JwdX3X8b/Loser-channel.jpg" },
+  { title: "Cancel Your Vacation", thumb: "https://i.ibb.co/ZRc89Qg8/Cancel-your-vacation.jpg" },
+  { title: "Breakup With Your Hand", thumb: "https://i.ibb.co/fYqPXFSr/Breakup-with-your-hand.jpg" },
+  { title: "Weak for Worship 03: Moans", thumb: "https://i.ibb.co/FLjRj3gT/Weak-for-Worship-03-Moans.jpg" },
+  { title: "Dependent on My Pleasure", thumb: "https://i.ibb.co/Hpt05QkH/Dependant-on-my-pleasure.jpg" },
+  { title: "Permanent Pixels", thumb: "https://i.ibb.co/R1rr7cF/Permanent-Pixels.jpg" },
+  { title: "Make My Life Easy: Provider Kink", thumb: "https://i.ibb.co/5gZ4ShrP/Make-my-Life-Easyjpg.jpg" },
+  { title: "LOCKUP CHALLENGE: FINAL DAY", thumb: "https://i.ibb.co/wxjQVb9/Lockup-Challenge-Final-Day.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY SIX", thumb: "https://i.ibb.co/fddM6HH3/Lockup-Challenge-Day-Six.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY FIVE", thumb: "https://i.ibb.co/4RVr8DG5/Lockup-Challenge-Day-Five.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY FOUR", thumb: "https://i.ibb.co/qMTcyFGn/LOCKUP-CHALLENGE-DAY-FOUR.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY THREE", thumb: "https://i.ibb.co/S2GDHp2/LOCKUP-CHALLENGE-DAY-THREE.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY TWO", thumb: "https://i.ibb.co/99YtksWH/Lockup-Challenge-Day-Two.jpg" },
+  { title: "LOCKUP CHALLENGE: DAY ONE", thumb: "https://i.ibb.co/0Rp02VZF/Lockup-Challenge-Day-One.jpg" },
+  { title: "Cancel Your Life for Princess", thumb: "https://i.ibb.co/W47gMV9j/Cancel-your-life-for-Princess.jpg" },
+  { title: "BETA TEST 2: How Beta Are You?", thumb: "https://i.ibb.co/1YfvVRVk/Beta-Test-2.jpg" },
+  { title: "Wallet Sex No. 5: Making you Worse", thumb: "https://i.ibb.co/wZ9bKNk1/wallet-sex-5.png" },
+  { title: "FinDom Divorce Therapy-Fantasy: Session 3", thumb: "https://i.ibb.co/rfs3DknP/Findom-Divorce-Therapy-session-3.jpg" },
+  { title: "Ball Slapping Championship", thumb: "https://i.ibb.co/TD8sbbGn/Ball-Slapping-Championship.jpg" },
+  { title: "FinDumb Taxes for Losers: April", thumb: "https://i.ibb.co/KzWpySdr/findumb-taxes-april.jpg" },
+  { title: "Born Again Virgin", thumb: "https://i.ibb.co/QvxkmKfp/Born-Again-Virgin.jpg" },
+  { title: "Weak for Worship 02", thumb: "https://i.ibb.co/yBGd33qb/Weak-for-Worship-02.jpg" },
+  { title: "Findom Therapy-Fantasy: Intake Session", thumb: "https://i.ibb.co/d0x1JG94/Findom-Therapy-Fantasy-Intake-Session.jpg" },
+  { title: "Prejack Training: Pop fast or you lose!", thumb: "https://i.ibb.co/MxWfKV8G/Prejack-Training-Pop-fast-or-you-lose.jpg" },
+  { title: "Brielle's Annual Tax Review", thumb: "https://i.ibb.co/DPMjFfJj/Brielle-s-Annual-Tax-Review.jpg" },
+  { title: "Weak for Worship 01", thumb: "https://i.ibb.co/vvjwBMnC/Weak-for-Worship-01.jpg" },
+  { title: "Chastity Roulette: An Interactive Game of Chance", thumb: "https://i.ibb.co/sd0CTnbX/Chastity-Roulette-An-Interactive-Game-of-Chance.jpg" },
+  { title: "Pathetic Little Substitute: Virgin Humiliation", thumb: "https://i.ibb.co/KzRMfWgC/Pathetic-Little-Substitute-Virgin-Humiliation.jpg" },
+  { title: "Love Hurts", thumb: "https://i.ibb.co/WvTcnzrT/Love-Hurts.jpg" },
+  { title: "BRIELLE COCK RATING Pt. 2", thumb: "https://i.ibb.co/k6QKmRrb/BRIELLE-COCK-RATING-Pt-2.jpg" },
+  { title: "Tribute at My Heels", thumb: "https://i.ibb.co/B2h43zNn/Tribute-at-my-heels.jpg" },
+  { title: "FinDom Snaps Compilation", thumb: "https://i.ibb.co/QFbF8tTf/Findom-Snaps-Compilation.jpg" },
+  { title: "Cheat While You Eat: Homewrecking CEI", thumb: "https://i.ibb.co/r9MrJfw/Cheat-While-You-Eat-Homewrecking-CEI.jpg" },
+  { title: "FinDumb Taxes for Losers: March", thumb: "https://i.ibb.co/4ZMJHzmR/findumb-taxes-for-losers-march.png" },
+  { title: "Conditioned for Cuckold: Strap On Beginnings", thumb: "https://i.ibb.co/7J6L5T5c/Conditioned-for-Cuckold-Strap-On-Beginnings.jpg" },
+  { title: "BRIELLE COCK RATING: Interactive Princess Play", thumb: "https://i.ibb.co/Cs3qPkDP/BRIELLE-COCK-RATING-Interactive-Princess-Play.jpg" },
+  { title: "BETA TEST: How Beta Are You?", thumb: "https://i.ibb.co/x8q4Gyk6/BETA-TEST-How-Beta-Are-You.jpg" },
+  { title: "On Your Knees: Body Worship & Breath Play", thumb: "https://i.ibb.co/MkwJbZy5/On-Your-Knees-Body-Worship-Breath-Play.jpg" },
+  { title: "Morning Ritual: CEI", thumb: "https://i.ibb.co/C5bhHRrb/Morning-Ritual-CEI.jpg" },
+  { title: "Tender Denial: Valentine's Conditioning", thumb: "https://i.ibb.co/XxdSnpCQ/Tender-Denial-Valentine-s-Conditioning.jpg" },
+  { title: "Losers Deserve Tits Too! (not a ripoff)", thumb: "https://i.ibb.co/hxX4qM9r/losers-deserve-tits-too.jpg" },
+  { title: "Cock Size Doesn't Matter: SPH JOI", thumb: "https://i.ibb.co/8DwyNZ30/Cock-Size-Doesn-t-Matter-SPH-JOI.jpg" },
+  { title: "FinDom Divorce Therapy-Fantasy: Session 2", thumb: "https://i.ibb.co/VYYwRNZJ/Fin-Dom-Divorce-Therapy-Fantasy-Session-2.jpg" },
+  { title: "Popping Your FINDOM Cherry", thumb: "https://i.ibb.co/PZrWmL0w/Popping-Your-FINDOM-Cherry.jpg" },
+  { title: "SLOW PUMP: It's not a scam, I promise", thumb: "https://i.ibb.co/zTmxNkjG/SLOW-PUMP-It-s-not-a-scam-I-promise.jpg" },
+  { title: "EXPOSURE THERAPY-fantasy", thumb: "https://i.ibb.co/vCgBP5XF/EXPOSURE-THERAPY-fantasy.jpg" },
+  { title: "Morning Weakness: Melt to My Moans", thumb: "https://i.ibb.co/nqVyQ4Kg/Morning-Weakness-Melt-to-My-Moans.jpg" },
+  { title: "I Always Get What I Want", thumb: "https://i.ibb.co/bjT7x3Zq/I-Always-Get-What-I-Want.jpg" },
+  { title: "DON'T CUM: Finger Snapping JOI Spiral", thumb: "https://i.ibb.co/GQ5YW9t1/DON-T-CUM-Finger-Snapping-JOI-Spiral.jpg" },
+  { title: "FinDom Snaps: Black Card Exclusive", thumb: "https://i.ibb.co/8DZ2DDgZ/Fin-Dom-Snaps-Black-Card-Exclusive.jpg" },
+  { title: "Practice Makes... Pathetic: Virgin Coaching", thumb: "https://i.ibb.co/dwBqJQsV/Practice-Makes-Pathetic-Virgin-Coaching.jpg" },
+  { title: "Love Moans: The Spiral You Crave", thumb: "https://i.ibb.co/R4SD4Gcc/Love-Moans-The-Spiral-You-Crave.jpg" },
+  { title: "WALLET SEX NO. 4: FinFucked for Feet", thumb: "https://i.ibb.co/prW70wYS/wallet-sex-4.jpg" }, 
+  { title: "FinDom Divorce Therapy-Fantasy pt. 1", thumb: "https://i.ibb.co/jPnbGWTK/Fin-Dom-Divorce-Therapy-Fantasy-pt-1.jpg" },
+  { title: "FinDumb Taxes for Losers: January", thumb: "https://i.ibb.co/M3NsYCH/Fin-Dumb-Taxes-for-Losers-January.jpg" },
+  { title: "Cult of the Strap: Ceremonial Goddess Worship", thumb: "https://i.ibb.co/8nScvXDR/Cult-of-the-Strap-Ceremonial-Goddess-Worship.jpg" },
+  { title: "Premie Pop or You Lose: Reverse Strip Tease Beta Training", thumb: "https://i.ibb.co/kgzkfMKg/Premie-Pop-or-You-Lose-Reverse-Strip-Tease-Beta-Training.jpg" },
+  { title: "SAFE SPACE: You won't relapse, I promise", thumb: "https://i.ibb.co/99rrWNbR/SAFE-SPACE-You-won-t-relapse-I-promise.jpg" },
+  { title: "NEW YEAR COMMITMENT TO BRIELLE", thumb: "https://i.ibb.co/3mBwgV4J/NEW-YEAR-COMMITMENT-TO-BRIELLE.jpg" },
+  { title: "Spin for Soles", thumb: "https://i.ibb.co/3yz3dHyg/Spin-for-Soles.jpg" },
+  { title: "FinDom Snaps: Wifey's Credit Credit, My Pleasure", thumb: "https://i.ibb.co/fzJRzGDX/Fin-Dom-Snaps-Wifey-s-Credit-Credit-My-Pleasure.jpg" },
+  { title: "VIRGIN REJECT: failure to launch humiliation porn", thumb: "https://i.ibb.co/1twJP9fn/VIRGIN-REJECT-failure-to-launch-humiliation-porn.jpg" },
+  { title: "WALLET SEX NO. 3: Your Real Orgasm Is Paying Me", thumb: "https://i.ibb.co/B21P3MZ3/wallet-sex-3.jpg" }, 
+  { title: "SNIFF THERAPY-FANTASY: High Heel & Latex Feet Aromatherapy", thumb: "https://i.ibb.co/NdLtMyPw/SNIFF-THERAPY-FANTASY-High-Heel-Latex-Feet-Aromatherapy.jpg" },
+  { title: "FinDom Snaps: High Stakes Wallet Training", thumb: "https://i.ibb.co/xq4PSWcP/Fin-Dom-Snaps-High-Stakes-Wallet-Training.jpg" },
+  { title: "NEW YEAR, SAME FOOT LOSER", thumb: "https://i.ibb.co/zWg33yR0/NEW-YEAR-SAME-FOOT-LOSER.jpg" },
+  { title: "BETA PORN: TOO BETA FOR FEET", thumb: "https://i.ibb.co/67QV7NBF/BETA-PORN-TOO-BETA-FOR-FEET.jpg" },
+  { title: "FinDom Quickie: Finger Snapping Sex", thumb: "https://i.ibb.co/KjhftrnY/Fin-Dom-Quickie-Finger-Snapping-Sex.jpg" },
+  { title: "My Feet Are Better Than Your Wife's Pussy", thumb: "https://i.ibb.co/1fHMwd87/My-Feet-Are-Better-Than-Your-Wife-s-Pussy.jpg" },
+  { title: "NNN Final Challenge", thumb: "https://i.ibb.co/HDndk3wp/NNN-Final-Challenge.jpg" },
+  { title: "FinDom Blackmail Roulette 2.0", thumb: "https://i.ibb.co/twfX1P2w/Fin-Dom-Blackmail-Roulette-2-0.jpg" },
+  { title: "FINDOM SNAPS: Moderate stakes wallet training", thumb: "https://i.ibb.co/qMd6729P/FINDOM-SNAPS-Moderate-stakes-wallet-training.jpg" },
+  { title: "DENIAL LOOP", thumb: "https://i.ibb.co/bghxSB0w/Denial-Loop.jpg" },
+  { title: "(not) a Loser Ripoff (I promise)", thumb: "https://i.ibb.co/vx6V0nNm/not-a-loser-ripoff.jpg" }, 
+  { title: "PRINCESS NEVER PAYS:Monthly Reimbursement Wheel Spin Opportunity", thumb: "https://i.ibb.co/5WtYJdfp/PRINCESS-NEVER-PAYS-Monthly-Reimbursement-Wheel-Spin-Opportunity.jpg" },
+  { title: "FinDom Blackmail Roulette: Kneel & Choose", thumb: "https://i.ibb.co/FRLhM7k/Fin-Dom-Blackmail-Roulette-Kneel-Choose.jpg" },
+  { title: "Unlock-tober Confessions", thumb: "https://i.ibb.co/23VbnFQf/Unlock-tober-Confessions.jpg" },
+  { title: "Digital Viagra", thumb: "https://i.ibb.co/pjjH1wS8/Digital-Viagra.jpg" },
+  { title: "FINDOM SNAPS: Low Stakes Wallet Training", thumb: "https://i.ibb.co/S4mXCc7g/FINDOM-SNAPS-Low-Stakes-Wallet-Training.jpg" },
+  { title: "BETA PORN: Stupid for Socks (not sex)", thumb: "https://i.ibb.co/v55qq07/BETA-PORN-Stupid-for-Socks-not-sex.jpg" },
+  { title: "GIVE UP DATING: Serve a Princess Instead", thumb: "https://i.ibb.co/sS3NY2c/GIVE-UP-DATING-Serve-a-Princess-Instead.jpg" },
+  { title: "WHILE SHE SLE*PS: A risky homewrecker bedtime game", thumb: "https://i.ibb.co/4R7xL54K/WHILE-SHE-SLEEPS-A-risky-homewrecker-bedtime-game.jpg" },
+  { title: "LOCKTOBER CONFESSIONS: A Blackmail Ritual for the Locked and Weak", thumb: "https://i.ibb.co/bRrBppqQ/LOCKTOBER-CONFESSIONS-A-Blackmail-Ritual-for-the-Locked-and-Weak.jpg" },
+  { title: "Chastity Dommewreck: She Locked You, I Ruined You", thumb: "https://i.ibb.co/Yv3wqcv/Chastity-Dommewreck-She-Locked-You-I-Ruined-You.jpg" },
+  { title: "SNAP YOUR WIFE AWAY", thumb: "https://i.ibb.co/v485y9v5/SNAP-YOUR-WIFE-AWAY.jpg" },
+  { title: "DO NOT CUM: Latex boots denial challenge", thumb: "https://i.ibb.co/CkSN6BP/do-not-cum-latex-boots-denial-challenge.jpg" },
+  { title: "Beta Porn: I GAVE UP PUSSY AND ALL I GOT WERE PIXELS", thumb: "https://i.ibb.co/qMW8rfG3/i-gave-up-pussy-and-all-i-got-were-pixels.jpg" },
+  { title: "WHEEL OF FORTUNE 02: Low Stakes", thumb: "https://i.ibb.co/4ZXGsHhB/wheel-of-fortune-02-low-stakes.jpg" },
+  { title: "COCK HERO 2.0", thumb: "https://i.ibb.co/39hLQ0jM/cock-hero-2-0.jpg" },
+  { title: "FinDumb Taxes for Losers: February", thumb: "https://i.ibb.co/tpz033bC/findumb-taxes-february.jpg" },
+  { title: "PREMIE CHALLENGE: Will you survive My LOSER SYMBOL", thumb: "https://i.ibb.co/ksxkcWpB/premie-challenge.jpg" },
+  { title: "PRINCESS NEVER PAYS", thumb: "https://i.ibb.co/8DFMPhQQ/princess-never-pays.jpg" },
+  { title: "SHINY PSYCHOSIS", thumb: "https://i.ibb.co/nNdsG239/shiny-psychosis.jpg" },
+  { title: "RISK IT ALL WHISPER GAME", thumb: "https://i.ibb.co/ZR5w9Qtb/risk-it-all-whisper-game.jpg" },
+  { title: "MOMMY TAKES YOUR THROAT VIRGINITY", thumb: "https://i.ibb.co/Z1z7fqQC/mommy-takes-your-throat-virginity.jpg" },
+  { title: "FOOT IGNORE: CENSORED", thumb: "https://i.ibb.co/tM8t74pq/Foot-ignored-censored.jpg" },
+  { title: "Step-Mommy's Foot Dust", thumb: "https://i.ibb.co/xSJC1B1p/step-mommy-foot-dust.jpg" },
+  { title: "FACE WORSHIP", thumb: "https://i.ibb.co/Lwp611V/face-worship.jpg" },
+  { title: "LOSERTINE'S DENIAL", thumb: "https://i.ibb.co/8LsQQnSX/losertimes-denial.jpg" },
+  { title: "Slap, Stroke, Submit", thumb: "https://i.ibb.co/d0HTGY53/slap-stroke-submit.jpg" },
+  { title: "SNIFF YOUR WIFE AWAY", thumb: "https://i.ibb.co/5WDdqWCY/sniff-your-wife-away.jpg" },
+  { title: "WHEEL OF FORTUNE: Your First SPIN", thumb: "https://i.ibb.co/5Zs2B1v/wheel-of-fortune-your-first-spin.jpg" },
+  { title: "DEBT SPIRAL", thumb: "https://i.ibb.co/VrCv1XT/debt-spiral.jpg" },
+  { title: "FINDOM ENCOURAGEMENT", thumb: "https://i.ibb.co/My2kn1Dr/findom-encouragement.jpg" },
+  { title: "PLEASERS PSYCHOSIS", thumb: "https://i.ibb.co/XrtwJczv/pleasers-psychosis.jpg" },
+  { title: "RIP OFF FOR DUMMIES", thumb: "https://i.ibb.co/Wv6CtbsZ/ripoff-for-dummies.jpg" },
+  { title: "FOOT CUCK REPROGRAMMING", thumb: "https://i.ibb.co/vx7JHqQW/foot-cuck-reprogramming.jpg" },
+  { title: "DEPLETION IS YOUR SEX LIFE", thumb: "https://i.ibb.co/MkFLc2TP/depletion-is-your-sex-life.jpg" },
+  { title: "COCK HERO, BETA VERSION", thumb: "https://i.ibb.co/m5krKdGd/cock-hero-beta-version.jpg" },
+  { title: "MIND WIPE: ASS WORSHIP SPIRAL INDUCTION", thumb: "https://i.ibb.co/Y4T07czX/mind-wipe.jpg" },
+  { title: "FINDOM SNAPS: MODERATE STAKES", thumb: "https://i.ibb.co/NgVJ5Ryy/findom-snaps-moderate-stakes.jpg" },
+  { title: "HOLIDAY HOMEWRECKING", thumb: "https://i.ibb.co/XdX5SQ8/holiday-homewrecking.jpg" },
+  { title: "TIP FOR SWEATY YOGA TOES", thumb: "https://i.ibb.co/cGvs2dp/tip-for-yoga-toes.jpg" },
+  { title: "DEHUMANIZED WALLET", thumb: "https://i.ibb.co/8nvtVvMq/dehumanized-wallet.jpg" },
+  { title: "SLAVE POSITIONS, PART THREE", thumb: "https://i.ibb.co/twgQsmmj/slaves-positions-part-three.jpg" },
+  { title: "SLAVE POSITIONS PART 2", thumb: "https://i.ibb.co/Xf5Tkcq1/slaves-positions-part-two.jpg" },
+  { title: "$2 LOSER PORN", thumb: "https://i.ibb.co/kVsP7c2D/2-loser-porn.jpg" },
+  { title: "LICK IT UP CEI", thumb: "https://i.ibb.co/4gN98ft1/lick-it-up-cei.jpg" },
+  { title: "4 MINUTES OF LOSER SYMBOL", thumb: "https://i.ibb.co/TDxqBLqz/4-minutes-loser-symbol.jpg" },
+  { title: "SOLE IGNORE", thumb: "https://i.ibb.co/sMCDsSk/sole-ignore.jpg" },
+  { title: "PIXEL PSYCHOSIS", thumb: "https://i.ibb.co/rG0sWqwg/pixel-psychosis.jpg" },
+  { title: "HIGH HEEL CLEANING", thumb: "https://i.ibb.co/ks0X5M1d/high-heel-cleaning.jpg" },
+  { title: "SLAVE POSITIONS, PART ONE", thumb: "https://i.ibb.co/GQZhFrPt/slaves-positions-part-one.jpg" },
+  { title: "RUB YOUR COCK RED", thumb: "https://i.ibb.co/nMsRMN7Y/rub-your-cock-red.jpg" },
+  { title: "ARMPIT WORSHIP", thumb: "https://i.ibb.co/HpVTChKN/armpit-worship.jpg" },
+  { title: "COCK HERO: An endurance JOI captivate game", thumb: "https://i.ibb.co/3qGFX2X/cock-hero-an-endurance-game.jpg" },
+  { title: "New Year Resolution: All for Goddess Brielle", thumb: "https://i.ibb.co/RkTspfxn/new-year-resolution.jpg" },
+  { title: "LOSER METRONOME JOI TRAINING", thumb: "https://i.ibb.co/tMVdpsRX/loser-joi-metronome.jpg" },
+  { title: "LOCK UP + STROKE", thumb: "https://i.ibb.co/sd8FG0zJ/lock-up-stroke.jpg" },
+  { title: "RUINED ORGASM: PIXELATED BODY WORSHIP", thumb: "https://i.ibb.co/XrZwxyMg/ruined-orgasm-body-worship-pixels.jpg" },
+  { title: "OBEDIENCE TRAINING TASKS", thumb: "https://i.ibb.co/81Vb6tn/obedience-training-tasks.jpg" },
+  { title: "ASS MIND MELT", thumb: "https://i.ibb.co/QFF115cj/ass-mind-melt.jpg" },
+  { title: "RED LIGHT GREEN LIGHT BALLBUSTING", thumb: "https://i.ibb.co/vCRw3wMg/red-light-green-light-ballbusting.jpg" },
+  { title: "FINDOM SNAPS: LOW STAKES ($100)", thumb: "https://i.ibb.co/45mXVFJ/findom-snaps-low-stakes.jpg" },
+  { title: "EYE CONTACT", thumb: "https://i.ibb.co/7JqStFVJ/eye-contact.jpg" },
+  { title: "TRIGGER TRAINING: SNAPS", thumb: "https://i.ibb.co/Mx11WK81/trigger-training-snaps.jpg" },
+  { title: "LOUBOUTIN DRAIN", thumb: "https://i.ibb.co/CKCSrW04/louboutin-drain.jpg" },
+  { title: "SNAPS COMPILATION (DENIAL)", thumb: "https://i.ibb.co/n9QJ1yg/snaps-compilation-denial.jpg" },
+  { title: "PERMANENT BLACKMAIL", thumb: "https://i.ibb.co/4gw77prm/permanent-blackmail.jpg" },
+  { title: "RED LIGHT GREEN LIGHT: ENDURANCE TRAINING", thumb: "https://i.ibb.co/GQ4fs1Jd/red-light-green-light-endurance-training.jpg" },
+  { title: "DON'T BOTHER DATING, JUST STROKE", thumb: "https://i.ibb.co/WvdPtc3k/dont-bother-dating-just-stroke.jpg" },
+  { title: "NAILS + HAND ASMR (FINDOM)", thumb: "https://i.ibb.co/Kp3cJHRM/nails-hand-asmr.jpg" },
+  { title: "CHASTITY TEASE: LOCKTOBER", thumb: "https://i.ibb.co/jkj2Tb1j/chastity-tease-locktober.jpg" },
+  { title: "ASS PSYCHOSIS: ASS WORSHIP", thumb: "https://i.ibb.co/JWtTdvPN/ass-psychosis-ass-worship.jpg" },
+  { title: "WALLET SEX NO. 2: Your Real Orgasm Is Paying Me", thumb: "https://i.ibb.co/q3j88pGQ/wallet-sex-2.jpg" },
+  { title: "PUPPY TRAINING: PANTY SNIFFING", thumb: "https://i.ibb.co/JwxVQG0M/puppy-training-panty-sniffing.jpg" },
+  { title: "LIP + SPIT TEASE", thumb: "https://i.ibb.co/PvqZDG4B/lip-spit-tease.jpg" },
+  { title: "Rites of Worship: Slave Training", thumb: "https://i.ibb.co/dXrVSYy/rites-of-worship.jpg" },
+  { title: "Underboob Worship", thumb: "https://i.ibb.co/pjSh7drn/underboob-worship.jpg" },
+  { title: "SHINY BIKINI ADDICTION", thumb: "https://i.ibb.co/hntVPpK/shiny-bikini-addiction.jpg" },
+  { title: "BETA PORN: YOGA BRAT", thumb: "https://i.ibb.co/Z3D16jq/beta-porn-yoga-brat.jpg" },
+  { title: "BRATTY BETA BALLBUSTING", thumb: "https://i.ibb.co/My1yXwmq/bratty-beta-ballbusting.jpg" },
+  { title: "MIDRIFF MESMERIZE", thumb: "https://i.ibb.co/LzqpmzTb/midriff-mesmerize.jpg" },
+  { title: "30 SECONDS TO CUM", thumb: "https://i.ibb.co/qYYJ3Wrd/30-seconds-to-cum.jpg" },
+  { title: "JERK OFF FOR CLEAVAGE", thumb: "https://i.ibb.co/Y7TrXFSZ/jerk-off-for-cleavage.jpg" },
+  { title: "BRATTY HOLOGRAPHIC GIRLFRIEND MAKES YOU GAY", thumb: "https://i.ibb.co/zHjfL2nH/bratty-holographic-girlfriend.jpg" },
+  { title: "ASS ADDICTION: BREATH PLAY", thumb: "https://i.ibb.co/DgCjX9YX/ass-addiction-breathplay.jpg" },
+  { title: "RUINED ORGASM: BODY WORSHIP", thumb: "https://i.ibb.co/7dZPH0Qk/ruined-orgasm-body-worship.jpg" },
+  { title: "PUSSY FREE VIRGIN HUMILIATION", thumb: "https://i.ibb.co/Dfbw7QWM/pussy-free-virgin.jpg" },
+  { title: "NEW YEAR MANTRAS", thumb: "https://i.ibb.co/fYK8dkVn/new-year-mantras.jpg" }, 
+  { title: "WALLET SEX NO. 1", thumb: "https://i.ibb.co/3yp2FqV6/wallet-sex-1.png" },
+   
+];
+
+/* ========================================================= */
+
+// Normalisation : chaque entrée devient { title, thumb }
+const items = options.map(o => typeof o === "string" ? { title: o, thumb: "" } : { title: o.title, thumb: o.thumb || "" });
+
+const reel = document.getElementById("reel");
+const spinBtn = document.getElementById("spinBtn");
+const spinSound = document.getElementById("spinSound");
+const overlay = document.getElementById("overlay");
+const resultModal = document.getElementById("resultModal");
+const modalText = document.getElementById("modalText");
+const modalThumb = document.getElementById("modalThumb");
+const closeModal = document.getElementById("closeModal");
+const countEl = document.getElementById("count");
+
+const ITEM_HEIGHT = 56;
+const VISIBLE_ROWS = 5;
+const MAX_FONT = 20;
+const MIN_FONT = 11;
+
+countEl.textContent = items.length + " videos in the wheel";
+
+const REPEATS = 12;
+let fullList = [];
+for (let i = 0; i < REPEATS; i++) fullList = fullList.concat(items);
+
+// Construction du DOM du rouleau, avec miniature optionnelle
+fullList.forEach((item) => {
+  const row = document.createElement("div");
+  row.className = "reel-item";
+
+  if (item.thumb) {
+    const img = document.createElement("img");
+    img.className = "reel-thumb";
+    img.src = item.thumb;
+    img.alt = "";
+    row.appendChild(img);
+  }
+
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "reel-title";
+  titleSpan.textContent = item.title;
+  row.appendChild(titleSpan);
+
+  reel.appendChild(row);
+});
+
+// Réduction automatique de la police pour que chaque titre tienne sur une ligne,
+// sans jamais tronquer le texte avec "..."
+function fitTitleFont(span) {
+  const available = span.parentElement.clientWidth
+    - (span.parentElement.querySelector(".reel-thumb") ? 52 : 0)
+    - 36; // padding horizontal du reel-item
+  let fontSize = MAX_FONT;
+  span.style.fontSize = fontSize + "px";
+  while (span.scrollWidth > available && fontSize > MIN_FONT) {
+    fontSize -= 1;
+    span.style.fontSize = fontSize + "px";
+  }
+}
+
+function fitAllTitles() {
+  document.querySelectorAll(".reel-title").forEach(fitTitleFont);
+}
+
+let currentOffset = 0;
+let spinning = false;
+
+function initPosition() {
+  const middleStart = Math.floor(fullList.length / 2 / items.length) * items.length;
+  currentOffset = -(middleStart * ITEM_HEIGHT) + (Math.floor(VISIBLE_ROWS / 2)) * ITEM_HEIGHT;
+  reel.style.transform = `translateY(${currentOffset}px)`;
+  highlightCenter();
+}
+
+function highlightCenter() {
+  document.querySelectorAll(".reel-item.is-center").forEach(el => el.classList.remove("is-center"));
+  const rows = document.querySelectorAll(".reel-item");
+  const containerHeight = 280;
+  const centerY = containerHeight / 2;
+  let closest = null;
+  let closestDist = Infinity;
+  rows.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    const reelRect = reel.parentElement.getBoundingClientRect();
+    const itemCenter = rect.top - reelRect.top + rect.height / 2;
+    const dist = Math.abs(itemCenter - centerY);
+    if (dist < closestDist) {
+      closestDist = dist;
+      closest = el;
+    }
+  });
+  if (closest) closest.classList.add("is-center");
+}
+
+// On attend que les polices soient prêtes pour mesurer correctement les largeurs
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    fitAllTitles();
+    initPosition();
+  });
+} else {
+  fitAllTitles();
+  initPosition();
+}
+
+window.addEventListener("resize", () => {
+  fitAllTitles();
+});
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+spinBtn.addEventListener("click", () => {
+  if (spinning || items.length === 0) return;
+  spinning = true;
+  spinBtn.disabled = true;
+
+  spinSound.currentTime = 0;
+  spinSound.loop = true;
+  spinSound.play().catch(() => {});
+
+  const winningIndex = Math.floor(Math.random() * items.length);
+
+  // On repart toujours d'un bloc de référence proche du début de la liste
+  // dupliquée, pour garantir une pleine course (plusieurs tours complets)
+  // à chaque spin, quel que soit le résultat du spin précédent.
+  const START_BLOCK = 1;
+  const TARGET_BLOCK = REPEATS - 2;
+
+  const startIndexInFullList = START_BLOCK * items.length + winningIndex;
+  const startEquivalentOffset = -(startIndexInFullList * ITEM_HEIGHT) + (Math.floor(VISIBLE_ROWS / 2)) * ITEM_HEIGHT;
+
+  const targetIndexInFullList = TARGET_BLOCK * items.length + winningIndex;
+  const targetOffset = -(targetIndexInFullList * ITEM_HEIGHT) + (Math.floor(VISIBLE_ROWS / 2)) * ITEM_HEIGHT;
+
+  const startOffset = currentOffset;
+  const distance = targetOffset - startOffset;
+  const duration = 4200;
+  const startTime = performance.now();
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = easeOutCubic(t);
+    currentOffset = startOffset + distance * eased;
+    reel.style.transform = `translateY(${currentOffset}px)`;
+    highlightCenter();
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      currentOffset = targetOffset;
+      reel.style.transform = `translateY(${currentOffset}px)`;
+      highlightCenter();
+
+      // Repositionnement instantané et invisible : comme la liste boucle,
+      // ce point équivalent proche du début affiche exactement le même
+      // titre à l'écran. Ça garantit une pleine distance de rotation
+      // pour le prochain spin, quel que soit le résultat tiré ici.
+      requestAnimationFrame(() => {
+        currentOffset = startEquivalentOffset;
+        reel.style.transform = `translateY(${currentOffset}px)`;
+        highlightCenter();
+      });
+
+      spinSound.pause();
+      spinSound.currentTime = 0;
+
+      const winner = items[winningIndex];
+      modalText.textContent = winner.title;
+      if (winner.thumb) {
+        modalThumb.src = winner.thumb;
+        modalThumb.style.display = "block";
+      } else {
+        modalThumb.style.display = "none";
+      }
+      overlay.style.display = "block";
+      resultModal.style.display = "block";
+
+      spinning = false;
+      spinBtn.disabled = false;
+    }
+  }
+
+  requestAnimationFrame(animate);
+});
+
+function hideModal() {
+  resultModal.style.display = "none";
+  overlay.style.display = "none";
+}
+closeModal.addEventListener("click", hideModal);
+overlay.addEventListener("click", hideModal);
+
+</script>
+
+</body>
+</html>
